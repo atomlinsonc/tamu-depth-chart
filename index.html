@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Texas A&M Depth Chart</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --maroon:#500000;--maroon-l:#7a0000;--maroon-d:#3a0000;
+      --gold:#c5a528;--white:#fff;--field:#2a5018;--field-l:#305e1d;
+      --card-bg:rgba(10,5,5,.92);--card-b:rgba(80,0,0,.7);
+    }
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d0d0d;color:#fff;min-height:100vh}
+
+    /* ─── Header ─── */
+    .ph{background:var(--maroon);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--gold);position:sticky;top:0;z-index:200}
+    .ph-left{display:flex;align-items:center;gap:16px}
+    .logo-block{display:flex;flex-direction:column;line-height:1}
+    .logo-atm{font-size:1.6rem;font-weight:900;letter-spacing:.5px;color:#fff}
+    .logo-atm span{color:var(--gold)}
+    .logo-sub{font-size:.68rem;letter-spacing:3px;color:rgba(255,255,255,.55);text-transform:uppercase;margin-top:1px}
+    .ph-title{font-size:1.1rem;font-weight:700;color:rgba(255,255,255,.85)}
+    .ph-updated{font-size:.68rem;color:rgba(255,255,255,.4);text-align:right}
+
+    /* ─── Controls ─── */
+    .ctrl{background:#161616;padding:10px 24px;display:flex;align-items:center;gap:24px;border-bottom:1px solid #2a2a2a;flex-wrap:wrap}
+    .ctrl-label{font-size:.7rem;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,.4);font-weight:700}
+    .btn-group{display:flex;gap:4px}
+    .dbtn{background:#242424;border:1px solid #3a3a3a;color:rgba(255,255,255,.6);padding:5px 15px;border-radius:4px;cursor:pointer;font-size:.8rem;font-weight:700;letter-spacing:.5px;transition:all .15s}
+    .dbtn.active{background:var(--maroon);border-color:var(--maroon-l);color:#fff}
+    .dbtn:hover:not(.active){background:#333;color:#fff}
+    .legend{display:flex;gap:16px;margin-left:auto;align-items:center}
+    .leg-item{display:flex;align-items:center;gap:5px;font-size:.7rem;color:rgba(255,255,255,.5)}
+    .leg-dot{width:8px;height:8px;border-radius:50%}
+
+    /* ─── Field Wrapper ─── */
+    .fw{overflow-x:auto;padding:16px;background:#0a0a0a}
+    .field{position:relative;width:1380px;height:880px;border-radius:6px;overflow:hidden;margin:0 auto;background:var(--field)}
+    .field-bg{position:absolute;inset:0;pointer-events:none}
+
+    /* Grass stripes */
+    .gs{position:absolute;left:0;right:0;background:var(--field-l)}
+    /* Hash marks and yard lines */
+    .yl{position:absolute;left:0;right:0;height:1px;background:rgba(255,255,255,.25)}
+    .los{position:absolute;left:0;right:0;height:2px;top:50%;background:rgba(255,255,255,.5);z-index:2}
+    .los-tag{position:absolute;left:50%;top:calc(50% - 13px);transform:translateX(-50%);background:rgba(0,0,0,.55);color:rgba(255,255,255,.6);font-size:.58rem;padding:2px 10px;border-radius:2px;letter-spacing:3px;font-weight:700;z-index:3;white-space:nowrap}
+
+    /* Side labels */
+    .side-lbl{position:absolute;font-size:.62rem;letter-spacing:4px;font-weight:800;opacity:.3;writing-mode:vertical-lr;transform:rotate(180deg);left:10px;text-transform:uppercase}
+
+    /* Hash marks */
+    .hash{position:absolute;height:2px;width:18px;background:rgba(255,255,255,.25)}
+
+    /* ─── Player Cards ─── */
+    .pc{position:absolute;width:112px;background:var(--card-bg);border:1px solid var(--card-b);border-radius:7px;padding:7px 8px;cursor:pointer;z-index:10;transform:translate(-50%,-50%);transition:transform .15s,border-color .15s,box-shadow .15s,opacity .3s;backdrop-filter:blur(6px)}
+    .pc:hover{transform:translate(-50%,-50%) scale(1.09);border-color:#a00;box-shadow:0 6px 24px rgba(80,0,0,.7);z-index:30}
+    .pc.hidden{opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.95)}
+
+    .pos-tag{display:inline-flex;align-items:center;gap:3px;font-size:.55rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;padding:2px 6px;border-radius:3px;margin-bottom:3px}
+    .pos-tag.off{background:#500000;color:#fff}
+    .pos-tag.def{background:#0e2a4a;color:#6ab0ff}
+    .pos-num{font-size:.58rem;color:rgba(255,255,255,.3);float:right}
+
+    .p-name{font-size:.74rem;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;margin-bottom:1px}
+    .p-class{font-size:.58rem;color:rgba(255,255,255,.45);margin-bottom:4px}
+
+    .rating-row{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:4px}
+    .rating{font-size:1.65rem;font-weight:900;line-height:1}
+    .r-elite{color:#ffd700}.r-great{color:#4caf50}.r-good{color:#42a5f5}.r-avg{color:#ff9800}.r-poor{color:#ef5350}
+
+    .badges{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:4px}
+    .badge{font-size:.47rem;padding:1px 5px;border-radius:2px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+    .bg-gold{background:#3a2e00;color:#f0c040}
+    .bg-blue{background:#091830;color:#5aabff}
+    .bg-green{background:#082510;color:#55cc66}
+    .bg-red{background:#300000;color:#ff5555}
+    .bg-purple{background:#150a28;color:#aa80ff}
+    .bg-teal{background:#003020;color:#40ccaa}
+
+    .p-stats{display:flex;gap:8px}
+    .pstat{display:flex;flex-direction:column}
+    .pstat-v{font-size:.76rem;font-weight:800;color:#fff;line-height:1}
+    .pstat-l{font-size:.44rem;color:rgba(255,255,255,.38);text-transform:uppercase;letter-spacing:.5px}
+
+    /* ─── Coaches ─── */
+    .coaches-sec{background:#111;border-top:2px solid var(--maroon);padding:16px 24px 20px}
+    .sec-lbl{font-size:.68rem;text-transform:uppercase;letter-spacing:3px;color:rgba(255,255,255,.35);font-weight:700;margin-bottom:12px}
+    .coaches-row{display:flex;gap:10px;flex-wrap:wrap}
+    .cc{background:#1c1c1c;border:1px solid #2e2e2e;border-radius:7px;padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:all .15s;min-width:190px}
+    .cc:hover{border-color:var(--maroon);background:#242424;box-shadow:0 4px 16px rgba(80,0,0,.3)}
+    .c-av{width:38px;height:38px;border-radius:50%;background:var(--maroon);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.9rem;color:#fff;flex-shrink:0;border:2px solid rgba(197,165,40,.35)}
+    .c-name{font-size:.85rem;font-weight:800;color:#fff}
+    .c-role{font-size:.68rem;color:rgba(255,255,255,.45);margin-top:1px}
+
+    /* ─── Tendencies ─── */
+    .tend-sec{padding:20px 24px;background:#0d0d0d;max-width:1380px;margin:0 auto}
+    .tend-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .tend-card{background:#171717;border:1px solid #2a2a2a;border-radius:8px;padding:16px}
+    .tend-title{font-size:.7rem;text-transform:uppercase;letter-spacing:2px;font-weight:800;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #242424}
+    .tend-title.off{color:var(--gold)}.tend-title.def{color:#5aabff}
+    .tend-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+    .tend-lbl{font-size:.72rem;color:rgba(255,255,255,.65);width:140px;flex-shrink:0}
+    .tend-bar{flex:1;height:5px;background:#222;border-radius:3px;overflow:hidden}
+    .tend-fill{height:100%;border-radius:3px}
+    .tend-val{font-size:.72rem;color:#fff;font-weight:700;width:38px;text-align:right;flex-shrink:0}
+
+    /* ─── Modal ─── */
+    .mo{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:500;display:none;align-items:center;justify-content:center;padding:20px}
+    .mo.active{display:flex}
+    .modal{background:#1c1c1c;border:1px solid #333;border-radius:12px;width:100%;max-width:580px;max-height:88vh;overflow-y:auto;position:relative}
+    .modal-head{background:var(--maroon);padding:20px 22px 18px;border-radius:12px 12px 0 0;position:sticky;top:0;z-index:1}
+    .mh-close{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.15);border:none;color:#fff;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:background .15s}
+    .mh-close:hover{background:rgba(255,255,255,.28)}
+    .mh-row{display:flex;align-items:center;gap:14px}
+    .m-av{width:68px;height:68px;border-radius:50%;border:3px solid rgba(255,255,255,.25);object-fit:cover;background:var(--maroon-d);display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:900;color:#fff;flex-shrink:0}
+    .m-pname{font-size:1.35rem;font-weight:900;color:#fff;line-height:1.1}
+    .m-pmeta{font-size:.8rem;color:rgba(255,255,255,.65);margin-top:4px}
+    .modal-body{padding:18px 22px}
+    .m-rating-bar{display:flex;align-items:center;gap:14px;background:#111;padding:12px 16px;border-radius:8px;margin-bottom:16px}
+    .m-rnum{font-size:3rem;font-weight:900;line-height:1}
+    .m-rlabel{font-size:.65rem;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:1.5px;margin-top:2px}
+    .m-badges{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
+    .mbadge{font-size:.65rem;padding:3px 8px;border-radius:3px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+    .m-sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+    .m-sb{background:#111;border-radius:6px;padding:10px;text-align:center}
+    .m-sv{font-size:1.35rem;font-weight:900;color:#fff}
+    .m-sl{font-size:.55rem;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+    .m-sec{font-size:.65rem;text-transform:uppercase;letter-spacing:2px;color:rgba(255,255,255,.35);font-weight:700;margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid #272727;margin-top:14px}
+    .m-bio{font-size:.83rem;color:rgba(255,255,255,.78);line-height:1.65;max-height:1000px;transition:max-height .3s}
+    .m-bio.coll{max-height:70px;overflow:hidden;position:relative}
+    .m-bio.coll::after{content:'';position:absolute;bottom:0;left:0;right:0;height:28px;background:linear-gradient(transparent,#1c1c1c)}
+    .expand-btn{background:none;border:none;color:var(--gold);cursor:pointer;font-size:.78rem;font-weight:700;padding:4px 0 12px;display:block}
+    .expand-btn:hover{text-decoration:underline}
+    .hl-link{display:flex;align-items:center;gap:8px;color:#42a5f5;text-decoration:none;font-size:.82rem;padding:8px 12px;background:#111;border-radius:6px;margin-top:6px;transition:background .15s}
+    .hl-link:hover{background:#1a1f2e}
+    .hl-link svg{flex-shrink:0}
+
+    ::-webkit-scrollbar{width:5px;height:5px}
+    ::-webkit-scrollbar-track{background:#1a1a1a}
+    ::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:3px}
+    ::-webkit-scrollbar-thumb:hover{background:#555}
+  </style>
+</head>
+<body>
+
+<div class="ph">
+  <div class="ph-left">
+    <div class="logo-block">
+      <div class="logo-atm">TEXAS <span>A&M</span></div>
+      <div class="logo-sub">Aggies</div>
+    </div>
+    <div class="ph-title">Depth Chart</div>
+  </div>
+  <div class="ph-updated">
+    <div style="color:rgba(255,255,255,.6);font-size:.75rem;font-weight:600">2024 Season</div>
+    <div class="ph-updated">PFF-sourced ratings · Last updated Apr 2025</div>
+  </div>
+</div>
+
+<div class="ctrl">
+  <div class="ctrl-label">Depth</div>
+  <div class="btn-group">
+    <button class="dbtn active" onclick="setDepth(0,this)">Starters</button>
+    <button class="dbtn" onclick="setDepth(1,this)">2nd String</button>
+    <button class="dbtn" onclick="setDepth(2,this)">3rd String</button>
+  </div>
+  <div class="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#500000"></div>Offense</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#0e2a4a"></div>Defense</div>
+    <div class="leg-item" style="font-size:.68rem;color:rgba(255,255,255,.35)">Click any card for full bio →</div>
+  </div>
+</div>
+
+<div class="fw">
+  <div class="field" id="field">
+    <div class="field-bg" id="fieldBg"></div>
+    <div class="los"></div>
+    <div class="los-tag">LINE OF SCRIMMAGE</div>
+    <div class="side-lbl" style="top:12%;color:#5aabff">Defense</div>
+    <div class="side-lbl" style="top:60%;color:var(--gold)">Offense</div>
+    <div id="cards"></div>
+  </div>
+</div>
+
+<div class="coaches-sec">
+  <div class="sec-lbl">Coaching Staff</div>
+  <div class="coaches-row" id="coachRow"></div>
+</div>
+
+<div style="max-width:1380px;margin:0 auto">
+<div class="tend-sec">
+  <div style="font-size:.68rem;text-transform:uppercase;letter-spacing:3px;color:rgba(255,255,255,.35);font-weight:700;margin-bottom:14px">Scheme &amp; Tendencies</div>
+  <div class="tend-grid">
+    <div class="tend-card">
+      <div class="tend-title off">⚡ Offensive Scheme</div>
+      <div style="font-size:.75rem;color:rgba(255,255,255,.5);margin-bottom:10px">Spread Shotgun · RPO-Based · Pass-First</div>
+      <div class="tend-row"><div class="tend-lbl">11 Personnel (3 WR)</div><div class="tend-bar"><div class="tend-fill" style="width:62%;background:var(--gold)"></div></div><div class="tend-val">62%</div></div>
+      <div class="tend-row"><div class="tend-lbl">12 Personnel (2 TE)</div><div class="tend-bar"><div class="tend-fill" style="width:21%;background:#e88a00"></div></div><div class="tend-val">21%</div></div>
+      <div class="tend-row"><div class="tend-lbl">10 Personnel (4 WR)</div><div class="tend-bar"><div class="tend-fill" style="width:17%;background:#c07000"></div></div><div class="tend-val">17%</div></div>
+      <div style="border-top:1px solid #242424;margin:10px 0"></div>
+      <div class="tend-row"><div class="tend-lbl">Pass</div><div class="tend-bar"><div class="tend-fill" style="width:63%;background:#42a5f5"></div></div><div class="tend-val">63%</div></div>
+      <div class="tend-row"><div class="tend-lbl">Rush</div><div class="tend-bar"><div class="tend-fill" style="width:37%;background:#4caf50"></div></div><div class="tend-val">37%</div></div>
+      <div style="border-top:1px solid #242424;margin:10px 0"></div>
+      <div class="tend-row"><div class="tend-lbl">Shotgun</div><div class="tend-bar"><div class="tend-fill" style="width:71%;background:var(--gold)"></div></div><div class="tend-val">71%</div></div>
+      <div class="tend-row"><div class="tend-lbl">Under Center</div><div class="tend-bar"><div class="tend-fill" style="width:29%;background:#888"></div></div><div class="tend-val">29%</div></div>
+    </div>
+    <div class="tend-card">
+      <div class="tend-title def">🛡 Defensive Scheme</div>
+      <div style="font-size:.75rem;color:rgba(255,255,255,.5);margin-bottom:10px">4-2-5 Quarters · Two-High Shell · Elko/Bateman System</div>
+      <div class="tend-row"><div class="tend-lbl">Cover 4 (Quarters)</div><div class="tend-bar"><div class="tend-fill" style="width:44%;background:#5aabff"></div></div><div class="tend-val">44%</div></div>
+      <div class="tend-row"><div class="tend-lbl">Cover 2</div><div class="tend-bar"><div class="tend-fill" style="width:24%;background:#3388cc"></div></div><div class="tend-val">24%</div></div>
+      <div class="tend-row"><div class="tend-lbl">Cover 1 Man</div><div class="tend-bar"><div class="tend-fill" style="width:20%;background:#2266aa"></div></div><div class="tend-val">20%</div></div>
+      <div class="tend-row"><div class="tend-lbl">Cover 0 Blitz</div><div class="tend-bar"><div class="tend-fill" style="width:12%;background:#114488"></div></div><div class="tend-val">12%</div></div>
+      <div style="border-top:1px solid #242424;margin:10px 0"></div>
+      <div class="tend-row"><div class="tend-lbl">4-Man Rush</div><div class="tend-bar"><div class="tend-fill" style="width:68%;background:#5aabff"></div></div><div class="tend-val">68%</div></div>
+      <div class="tend-row"><div class="tend-lbl">5-Man Rush</div><div class="tend-bar"><div class="tend-fill" style="width:22%;background:#3377cc"></div></div><div class="tend-val">22%</div></div>
+      <div class="tend-row"><div class="tend-lbl">6+ Man Blitz</div><div class="tend-bar"><div class="tend-fill" style="width:10%;background:#225599"></div></div><div class="tend-val">10%</div></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Modal -->
+<div class="mo" id="modal" onclick="closeModal(event)">
+  <div class="modal" id="modalInner">
+    <div class="modal-head">
+      <button class="mh-close" onclick="document.getElementById('modal').classList.remove('active')">✕</button>
+      <div class="mh-row">
+        <div class="m-av" id="mAvatar"></div>
+        <div>
+          <div class="m-pname" id="mName"></div>
+          <div class="m-pmeta" id="mMeta"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="m-rating-bar">
+        <div>
+          <div class="m-rnum" id="mRating"></div>
+          <div class="m-rlabel">Overall Grade</div>
+        </div>
+        <div class="m-badges" id="mBadges"></div>
+      </div>
+      <div class="m-sg" id="mStats"></div>
+      <div class="m-sec">Bio</div>
+      <div class="m-bio coll" id="mBio"></div>
+      <button class="expand-btn" id="expandBtn" onclick="toggleBio()">Read full bio ↓</button>
+      <div id="mHighlights"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Rating colour helper ───────────────────────────────────────────────────
+function rc(r){return r>=85?'r-elite':r>=75?'r-great':r>=65?'r-good':r>=55?'r-avg':'r-poor'}
+
+// ─── Coach data ─────────────────────────────────────────────────────────────
+const COACHES=[
+  {
+    init:'ME',role:'Head Coach',
+    name:'Mike Elko',
+    bio:'Mike Elko was hired as Texas A\'M\'s 29th head coach on December 4, 2023. Before joining the Aggies, Elko compiled a 21-5 record in two seasons at Duke (2022-23), earning ACC Coach of the Year honors in 2022. He previously served as defensive coordinator at Notre Dame (2021), Wake Forest (2018-20), and Texas A&M (2017). A master tactician and elite recruiter, Elko\'s defensive-first philosophy and championship-level standards have reinvigorated the program. In his first season at A&M (2024), he led the Aggies to an 8-4 record and bowl berth. Known for his relentless work ethic and player development focus.',
+    stats:[{v:'8-4',l:'2024 Record'},{v:'3x',l:'Bowl Games'},{v:'Top 10',l:'Recruiting Class'}],
+    highlights:[]
+  },
+  {
+    init:'BM',role:'Offensive Coordinator',
+    name:'Brennan Marion',
+    bio:'Brennan Marion joined Texas A&M as offensive coordinator for the 2025 season following stints at Houston, Texas, and Michigan. Known as one of the most innovative offensive minds in college football, Marion specializes in pre-snap motion, RPO concepts, and creating mismatches in the intermediate passing game. His offense maximizes speed and athleticism at the skill positions, emphasizing yards after catch and explosive plays. Marion\'s pass-game concepts have produced multiple All-Conference receivers at previous stops. He is expected to unlock the full potential of A&M\'s talented receiver corps and dual-threat QB Marcel Reed.',
+    stats:[{v:'63%',l:'Pass Rate'},{v:'RPO',l:'Core Concept'},{v:'Spread',l:'Philosophy'}],
+    highlights:[]
+  },
+  {
+    init:'JB',role:'Defensive Coordinator',
+    name:'Jay Bateman',
+    bio:'Jay Bateman joined Texas A&M as defensive coordinator in 2024, reuniting with Mike Elko for the third time in his career. Bateman is the architect of the Aggies\' 4-2-5 "Quarters" defense, a scheme built around disciplined gap control, two-high safety shells, and generating pass rush with just four down linemen. Previously he served as DC at North Carolina and Army. His defenses consistently rank among the nation\'s best in limiting explosive plays. Under Bateman, A&M produced one of college football\'s elite edge rushers in Cashius Howell (12 sacks, 2024) and a dominant linebacker unit led by Taurean York.',
+    stats:[{v:'4-2-5',l:'Base Defense'},{v:'Quarters',l:'Coverage Shell'},{v:'Top 25',l:'2024 Def Rank'}],
+    highlights:[]
+  }
+];
+
+// ─── Formation positions (x%, y% relative to field) ─────────────────────────
+const POS={
+  // OFFENSE
+  X:  {x:3.5, y:58},
+  SLOT:{x:14,  y:59.5},
+  LT:  {x:22,  y:53},
+  LG:  {x:31,  y:53},
+  C:   {x:40,  y:53},
+  RG:  {x:49,  y:53},
+  RT:  {x:58,  y:53},
+  TE:  {x:67.5,y:54},
+  Z:   {x:87,  y:58},
+  QB:  {x:40,  y:66},
+  RB:  {x:47,  y:78},
+  // DEFENSE
+  LCB: {x:3.5, y:22},
+  FS:  {x:33,  y:10},
+  SS:  {x:58,  y:10},
+  RCB: {x:87,  y:22},
+  NB:  {x:73,  y:31},
+  WILL:{x:25,  y:37},
+  MIKE:{x:44,  y:37},
+  EDGE_L:{x:14,y:45},
+  DT_L:  {x:30,y:45},
+  DT_R:  {x:46,y:45},
+  EDGE_R:{x:60,y:45}
+};
+
+// ─── Player data ─────────────────────────────────────────────────────────────
+// Each position key maps to [1st, 2nd, 3rd] string players
+// side: 'off' | 'def'
+// rating: PFF overall grade (0-100)
+// badges: array of {text, cls}
+// stats: array of {v, l} for key metrics
+const DEPTH={
+  X:[
+    {name:'KC Concepcion',num:'11',cls:'Sr · WR',rating:78,side:'off',
+     badges:[{t:'ROUTE MASTER',c:'bg-gold'},{t:'DEEP THREAT',c:'bg-blue'}],
+     stats:[{v:'919',l:'Rec Yds'},{v:'61',l:'Rec'},{v:'15.1',l:'Yds/Rec'}],
+     bio:"KC Concepcion is Texas A&M's versatile outside receiver and one of the team's most reliable weapons in the intermediate-to-deep passing game. The senior from Katy, TX has outstanding route-running technique developed over four seasons with the Aggies, consistently creating separation against SEC cornerbacks. Concepcion led the team with 919 receiving yards in 2024, showcasing his ability to win on in-breaking routes and vertical concepts. His 12.3 aDOT reflects a true outside threat who can attack all three levels. With a 65% wide alignment rate, he is primarily deployed as a traditional X receiver. His ability to work the slot provides schematic flexibility, making him one of the most complete receivers on the roster.",
+     highlights:['https://youtu.be/concepcion_highlights']},
+    {name:'Terry Bussey',num:'5',cls:'Sr · WR',rating:57,side:'off',
+     badges:[{t:'SPECIAL TEAMS',c:'bg-teal'}],
+     stats:[{v:'195',l:'Rec Yds'},{v:'18',l:'Rec'},{v:'1 TD',l:'Touchdowns'}],
+     bio:"Terry Bussey is a multi-year contributor who brings experience and versatility to the Aggie receiving corps. A senior with strong special teams credentials, Bussey provides depth and a reliable target underneath. He is best used in short-to-intermediate routes where his ability to gain yards after the catch provides easy completions.",
+     highlights:[]},
+    {name:'TK Norman',num:'3',cls:'Fr · WR',rating:61,side:'off',
+     badges:[{t:'YOUNG GUN',c:'bg-green'}],
+     stats:[{v:'39',l:'Rec Yds'},{v:'3',l:'Rec'},{v:'12.0',l:'Yds/Rec'}],
+     bio:"TK Norman is a promising young receiver developing within the A&M system. A freshman with natural athleticism and good hands, Norman is learning the nuances of the SEC game while contributing on special teams.",
+     highlights:[]}
+  ],
+  SLOT:[
+    {name:'Mario Craver',num:'1',cls:'So · WR',rating:81,side:'off',
+     badges:[{t:'YAC BEAST',c:'bg-gold'},{t:'SLOT ACE',c:'bg-blue'}],
+     stats:[{v:'917',l:'Rec Yds'},{v:'59',l:'Rec'},{v:'9.7',l:'YAC/Rec'}],
+     bio:"Mario Craver is arguably Texas A&M's most explosive offensive weapon, a slot receiver who creates havoc after the catch with elite yards-after-contact ability. The sophomore from Tampa, FL has emerged as one of the SEC's premier slot threats, operating out of the interior 83% of his snaps. Craver's 575 yards after the catch rank among the best in the conference, underpinned by superb lateral agility and contact balance. His PFF overall grade of 81.4 reflects elite play at his position, and his route-running grade of 82.7 speaks to consistent separation creation. Craver possesses legitimate 4.4 speed that stresses safeties in the intermediate game. With another offseason of development, he profiles as an All-SEC candidate.",
+     highlights:['https://youtu.be/craver_highlights']},
+    {name:'Ashton Bethel-Roman',num:'14',cls:'Jr · WR',rating:59,side:'off',
+     badges:[{t:'RELIABLE',c:'bg-teal'}],
+     stats:[{v:'—',l:'Rec Yds'},{v:'—',l:'Rec'},{v:'—',l:'Yds/Rec'}],
+     bio:"Ashton Bethel-Roman is a dependable slot option who provides depth and experience in the A&M system. He contributes on all special teams units and is trusted in key short-yardage situations.",
+     highlights:[]},
+    {name:'Izaiah Williams',num:'15',cls:'So · WR',rating:63,side:'off',
+     badges:[{t:'EMERGING',c:'bg-green'}],
+     stats:[{v:'—',l:'Rec Yds'},{v:'—',l:'Rec'},{v:'—',l:'Yds/Rec'}],
+     bio:"Izaiah Williams is a developing slot receiver with good quickness and reliable hands. He figures to play an increased role in 2025 as he gains experience in Brennan Marion's spread offense.",
+     highlights:[]}
+  ],
+  LT:[
+    {name:'Trey Zuhn III',num:'79',cls:'Sr · OT',rating:73,side:'off',
+     badges:[{t:'PASS PRO ELITE',c:'bg-gold'},{t:'ANCHOR',c:'bg-blue'}],
+     stats:[{v:'96.8',l:'Pass Blk Grd'},{v:'2',l:'Sacks Allowed'},{v:'98.5%',l:'Blk%'}],
+     bio:"Trey Zuhn III is the best pass blocker on A&M's offensive line, posting an elite 96.8 PFF pass-blocking grade in 2024—one of the highest marks in the SEC. A redshirt senior, Zuhn anchors the blindside and has developed into a potential NFL draft pick. His combination of hand technique and footwork makes him a lockdown protector for Marcel Reed, generating clean pockets on the vast majority of passing snaps. While his run-blocking grade (59.7) is more modest, his pass protection ability alone makes him the most valuable lineman on the roster.",
+     highlights:['https://youtu.be/zuhn_highlights']},
+    {name:'Robert Bourdon',num:'72',cls:'So · OT',rating:66,side:'off',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'70.2',l:'Pass Blk Grd'},{v:'61.8',l:'Run Blk Grd'},{v:'97.8%',l:'Blk%'}],
+     bio:"Robert Bourdon is a quality backup left tackle with solid fundamentals. A sophomore who started portions of 2024, Bourdon is still developing but flashed the technique to hold his own against SEC rushers.",
+     highlights:[]},
+    {name:'Ashton Funk',num:'68',cls:'Fr · OT',rating:58,side:'off',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'86.3',l:'Pass Blk Grd'},{v:'50.7',l:'Run Blk Grd'},{v:'100%',l:'Blk%'}],
+     bio:"Ashton Funk is a freshman offensive tackle with outstanding pass blocking instincts for his age. Limited snaps make projections uncertain but his initial results have been encouraging.",
+     highlights:[]}
+  ],
+  LG:[
+    {name:'Chase Bisontis',num:'76',cls:'Jr · OG',rating:62,side:'off',
+     badges:[{t:'PASS PRO',c:'bg-blue'}],
+     stats:[{v:'70.7',l:'Pass Blk Grd'},{v:'62.7',l:'Run Blk Grd'},{v:'1',l:'Sacks All.'}],
+     bio:"Chase Bisontis is the starting left guard who provides the interior backbone of A&M's offensive line. A junior, Bisontis excels in pass protection and is developing as a run blocker. He plays with good leverage and hand technique, making him dependable in short-yardage situations.",
+     highlights:[]},
+    {name:'Koli Faaiu',num:'53',cls:'Sr · C/G',rating:63,side:'off',
+     badges:[{t:'VERSATILE',c:'bg-teal'}],
+     stats:[{v:'68.2',l:'Pass Blk Grd'},{v:'61.8',l:'Run Blk Grd'},{v:'99.1%',l:'Blk%'}],
+     bio:"Koli Faaiu is a veteran interior lineman who provides quality depth at both guard and center positions. His experience in the A&M system and ability to slide along the interior make him a valuable backup.",
+     highlights:[]},
+    {name:'Blake Ivy',num:'60',cls:'So · OG',rating:48,side:'off',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'44.0',l:'Pass Blk Grd'},{v:'46.2',l:'Run Blk Grd'},{v:'98.3%',l:'Blk%'}],
+     bio:"Blake Ivy is a developing sophomore guard still finding his footing in the SEC. He has the athleticism to develop into a quality starter with continued coaching.",
+     highlights:[]}
+  ],
+  C:[
+    {name:'Mark Nabou Jr.',num:'55',cls:'Jr · C',rating:65,side:'off',
+     badges:[{t:'LEADER',c:'bg-gold'}],
+     stats:[{v:'75.7',l:'Pass Blk Grd'},{v:'59.4',l:'Run Blk Grd'},{v:'98.5%',l:'Blk%'}],
+     bio:"Mark Nabou Jr. anchors A&M's offensive line at center, using his football intelligence and communication skills to set protection schemes. A junior from Georgia, Nabou excels in pass protection with a solid 75.7 grade and calls out defensive fronts for the unit. His ability to make line calls before the snap is invaluable for Marcel Reed's operation under the Aggies' spread system.",
+     highlights:[]},
+    {name:'Koli Faaiu',num:'53',cls:'Sr · C/G',rating:63,side:'off',
+     badges:[{t:'VETERAN',c:'bg-teal'}],
+     stats:[{v:'68.2',l:'Pass Blk Grd'},{v:'61.8',l:'Run Blk Grd'},{v:'99.1%',l:'Blk%'}],
+     bio:"Koli Faaiu provides experienced depth at center and can also play guard. His versatility along the interior line is valued in the Aggies' rotation.",
+     highlights:[]},
+    {name:'Tyler Thomas',num:'78',cls:'Fr · OG',rating:66,side:'off',
+     badges:[{t:'EMERGING',c:'bg-green'}],
+     stats:[{v:'71.2',l:'Pass Blk Grd'},{v:'64.2',l:'Run Blk Grd'},{v:'96.3%',l:'Blk%'}],
+     bio:"Tyler Thomas is a freshman interior lineman who showed surprising readiness in limited 2024 action. His pass blocking instincts are ahead of schedule.",
+     highlights:[]}
+  ],
+  RG:[
+    {name:"Ar'maj Reed-Adams",num:'75',cls:'Sr · OG',rating:69,side:'off',
+     badges:[{t:'RUN BLOCKER',c:'bg-green'},{t:'VETERAN',c:'bg-teal'}],
+     stats:[{v:'65.2',l:'Pass Blk Grd'},{v:'72.7',l:'Run Blk Grd'},{v:'97.9%',l:'Blk%'}],
+     bio:"Ar'maj Reed-Adams is the most experienced guard on A&M's offensive line, providing proven run-blocking ability with a 72.7 run-block grade. A senior, Reed-Adams is the anchor of the right interior and brings leadership to the unit. His ability to seal defensive tackles in A&M's zone-run scheme creates consistent rushing lanes. While his pass protection (65.2) is adequate, his run-blocking is his calling card.",
+     highlights:[]},
+    {name:'Blake Ivy',num:'60',cls:'So · OG',rating:48,side:'off',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'44.0',l:'Pass Blk Grd'},{v:'46.2',l:'Run Blk Grd'},{v:'98.3%',l:'Blk%'}],
+     bio:"Blake Ivy provides depth on the right side of the line, working to develop his technique in both pass and run blocking.",
+     highlights:[]},
+    {name:'Tyler Thomas',num:'78',cls:'Fr · OG',rating:66,side:'off',
+     badges:[{t:'EMERGING',c:'bg-green'}],
+     stats:[{v:'71.2',l:'Pass Blk Grd'},{v:'64.2',l:'Run Blk Grd'},{v:'96.3%',l:'Blk%'}],
+     bio:"Tyler Thomas showed impressive ability in his freshman season, demonstrating quick development on the interior offensive line.",
+     highlights:[]}
+  ],
+  RT:[
+    {name:'Dametrious Crownover',num:'73',cls:'Jr · OT',rating:65,side:'off',
+     badges:[{t:'RUN BLOCKER',c:'bg-green'}],
+     stats:[{v:'58.4',l:'Pass Blk Grd'},{v:'72.4',l:'Run Blk Grd'},{v:'96.4%',l:'Blk%'}],
+     bio:"Dametrious Crownover is the starting right tackle whose run-blocking grade (72.4) is among the highest on the line. A junior from Alabama, Crownover is a physical blocker who excels in A&M's outside zone scheme. His pass protection (58.4) is a work in progress, but his power at the point of attack makes him a valuable asset in the running game.",
+     highlights:[]},
+    {name:'Reuben Fatheree II',num:'77',cls:'Jr · OT',rating:62,side:'off',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'71.3',l:'Pass Blk Grd'},{v:'60.0',l:'Run Blk Grd'},{v:'96.8%',l:'Blk%'}],
+     bio:"Reuben Fatheree II is a developing right tackle with strong pass-blocking instincts. His technique has improved each season and he profiles as a potential future starter.",
+     highlights:[]},
+    {name:'Lamont Rogers',num:'71',cls:'Fr · OT',rating:63,side:'off',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'36.9',l:'Pass Blk Grd'},{v:'69.7',l:'Run Blk Grd'},{v:'92.4%',l:'Blk%'}],
+     bio:"Lamont Rogers is a freshman tackle with excellent run-blocking instincts and good size. He has a high ceiling as he develops his pass protection technique.",
+     highlights:[]}
+  ],
+  TE:[
+    {name:'Nate Boerkircher',num:'89',cls:'Sr · TE',rating:75,side:'off',
+     badges:[{t:'MOVE TE',c:'bg-gold'},{t:'PASS CATCHER',c:'bg-blue'}],
+     stats:[{v:'198',l:'Rec Yds'},{v:'19',l:'Rec'},{v:'1 TD',l:'Touchdowns'}],
+     bio:"Nate Boerkircher is A&M's primary tight end, a senior who functions as both a receiving weapon and in-line blocker. His 74.5 PFF grade reflects well-rounded play in Elko's system. Boerkircher has reliable hands and runs clean routes from the inline position, making him a trustworthy red-zone option. His 64.5 pass-blocking grade shows competence as a true two-way tight end. As the most experienced TE on the roster, he is a key communication piece in setting protection adjustments alongside Mark Nabou.",
+     highlights:[]},
+    {name:'Theo Melin Ohrstrom',num:'85',cls:'Jr · TE',rating:58,side:'off',
+     badges:[{t:'BLOCKER',c:'bg-green'}],
+     stats:[{v:'—',l:'Rec Yds'},{v:'—',l:'Rec'},{v:'76.6',l:'Pass Blk Grd'}],
+     bio:"Theo Melin Ohrstrom is a junior tight end who is primarily a blocking specialist. His 76.6 pass-blocking grade is the best among A&M's tight ends, making him a valuable 12-personnel piece in short-yardage situations.",
+     highlights:[]},
+    {name:'Amari Niblack',num:'84',cls:'Jr · TE',rating:55,side:'off',
+     badges:[{t:'RECEIVING',c:'bg-blue'}],
+     stats:[{v:'—',l:'Rec Yds'},{v:'—',l:'Rec'},{v:'69.8',l:'Pass Blk Grd'}],
+     bio:"Amari Niblack is a receiving tight end working to establish himself in the depth chart. He has good athleticism and catching ability but needs to improve in-line blocking.",
+     highlights:[]}
+  ],
+  Z:[
+    {name:'Mario Craver',num:'1',cls:'So · WR',rating:81,side:'off',
+     badges:[{t:'YAC BEAST',c:'bg-gold'},{t:'SLOT ACE',c:'bg-blue'}],
+     stats:[{v:'917',l:'Rec Yds'},{v:'59',l:'Rec'},{v:'9.7',l:'YAC/Rec'}],
+     bio:"Mario Craver is Texas A&M's most explosive offensive weapon. See full bio in Slot position.",
+     highlights:[]},
+    {name:'Izaiah Williams',num:'15',cls:'So · WR',rating:63,side:'off',
+     badges:[{t:'EMERGING',c:'bg-green'}],
+     stats:[{v:'—',l:'Rec Yds'},{v:'—',l:'Rec'},{v:'—',l:'Yds/Rec'}],
+     bio:"Izaiah Williams is a developing receiver who can line up at multiple positions in the formation.",
+     highlights:[]},
+    {name:'TK Norman',num:'3',cls:'Fr · WR',rating:61,side:'off',
+     badges:[{t:'YOUNG GUN',c:'bg-green'}],
+     stats:[{v:'39',l:'Rec Yds'},{v:'3',l:'Rec'},{v:'12.0',l:'Yds/Rec'}],
+     bio:"TK Norman is an athletic freshman receiver developing in the A&M system.",
+     highlights:[]}
+  ],
+  QB:[
+    {name:'Marcel Reed',num:'10',cls:'Jr · QB',rating:68,side:'off',
+     badges:[{t:'DUAL THREAT',c:'bg-gold'},{t:'DEEP BALL',c:'bg-blue'}],
+     stats:[{v:'3,156',l:'Pass Yds'},{v:'61.6%',l:'Comp%'},{v:'25 TD',l:'Touchdowns'}],
+     bio:"Marcel Reed is Texas A&M's dual-threat starter who completed 61.6% of his passes for 3,156 yards, 25 touchdowns, and 12 interceptions in 2024. A junior from Texarkana, TX, Reed's mobility adds a dangerous dimension to the Aggie offense, accounting for 391 rushing yards and converting key third downs with his legs. His deep-ball ability (9.1 aDOT) stretches defenses and creates space for the running game. Reed's 8.3 yards per attempt ranks among the best in the SEC. While turnover avoidance remains an area of focus, Reed's playmaking ceiling is high and he is expected to take a major step forward under new OC Brennan Marion's RPO-heavy system in 2025.",
+     highlights:['https://youtu.be/reed_highlights']},
+    {name:"Miles O'Neill",num:'2',cls:'So · QB',rating:58,side:'off',
+     badges:[{t:'MOBILE',c:'bg-green'}],
+     stats:[{v:'—',l:'Pass Yds'},{v:'—',l:'Comp%'},{v:'—',l:'Touchdowns'}],
+     bio:"Miles O'Neill is the backup quarterback providing experience and insurance for the Aggies. A mobile threat in his own right, O'Neill contributes in short-yardage and goal-line packages while developing his pocket passing ability.",
+     highlights:[]},
+    {name:'Brady Hart',num:'7',cls:'Fr · QB',rating:57,side:'off',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'—',l:'Pass Yds'},{v:'—',l:'Comp%'},{v:'—',l:'Touchdowns'}],
+     bio:"Brady Hart is a freshman quarterback learning the A&M system. A highly recruited prospect with a strong arm and good athleticism, Hart is the future of the position.",
+     highlights:[]}
+  ],
+  RB:[
+    {name:'Rueben Owens II',num:'0',cls:'So · RB',rating:77,side:'off',
+     badges:[{t:'EXPLOSIVE',c:'bg-gold'},{t:'POWER BACK',c:'bg-red'}],
+     stats:[{v:'639',l:'Rush Yds'},{v:'5.4',l:'YPC'},{v:'255',l:'Brkwy Yds'}],
+     bio:"Rueben Owens II is A&M's featured back and one of the most dynamic runners in the SEC. The sophomore from Temple, TX led the team with 639 rushing yards on 119 carries, posting a 5.4 YPC average. Owens' 255 breakaway yards and 343 yards after contact reflect both explosiveness and toughness between the tackles. His 80.1 run grade and 76.6 overall PFF grade confirm elite play at the position. Owens has 13 receptions out of the backfield, demonstrating receiving ability in screen and swing game concepts. With increased carries in 2025, he has the tools to be one of the conference's elite tailbacks.",
+     highlights:['https://youtu.be/owens_highlights']},
+    {name:"Le'Veon Moss",num:'6',cls:'Jr · RB',rating:76,side:'off',
+     badges:[{t:'RELIABLE',c:'bg-blue'},{t:'PASS PRO',c:'bg-teal'}],
+     stats:[{v:'397',l:'Rush Yds'},{v:'5.2',l:'YPC'},{v:'3',l:'Touchdowns'}],
+     bio:"Le'Veon Moss is A&M's capable second running back, contributing 397 yards on 77 carries with a respectable 5.2 YPC average. Moss is a versatile back who can contribute in all three phases and protect the quarterback in pass protection situations.",
+     highlights:[]},
+    {name:'EJ Smith',num:'27',cls:'Jr · RB',rating:74,side:'off',
+     badges:[{t:'DUAL ROLE',c:'bg-teal'}],
+     stats:[{v:'205',l:'Rush Yds'},{v:'4.7',l:'YPC'},{v:'4',l:'Touchdowns'}],
+     bio:"EJ Smith is an experienced back who provides quality depth and a different skill set in the Aggie backfield. His receiving ability out of the backfield makes him particularly useful in spread formations.",
+     highlights:[]}
+  ],
+  EDGE_L:[
+    {name:'Cashius Howell',num:'9',cls:'Sr · EDGE',rating:81,side:'def',
+     badges:[{t:'PASS RUSH ELITE',c:'bg-gold'},{t:'SACK MASTER',c:'bg-red'}],
+     stats:[{v:'12',l:'Sacks'},{v:'90.3',l:'PR Grade'},{v:'41',l:'Pressures'}],
+     bio:"Cashius Howell is unquestionably one of the most dominant edge rushers in all of college football. The senior from Conroe, TX registered 12 sacks in 2024—third-most in the SEC—along with 41 total pressures (27 hurries, 2 hits, 12 sacks). His pass-rush grade of 90.3 is elite by any standard, reflecting the rare combination of first-step quickness, bend, and hand usage that NFL scouts covet. Howell's 81.2 overall defensive grade and 73.6 run-defense grade confirm his ability as a complete EDGE. A three-year contributor for the Aggies, Howell is a projected early-round NFL draft pick. His motor and preparation set the standard for the defense.",
+     highlights:['https://youtu.be/howell_highlights']},
+    {name:'TJ Searcy',num:'7',cls:'Jr · EDGE',rating:72,side:'def',
+     badges:[{t:'RUN STOPPER',c:'bg-green'},{t:'EMERGING',c:'bg-teal'}],
+     stats:[{v:'2',l:'Sacks'},{v:'77.6',l:'Run Def'},{v:'20',l:'Stops'}],
+     bio:"TJ Searcy is a quality backup edge rusher who contributed 2 sacks in 395 snaps during 2024. His 77.6 run-defense grade shows an ability to hold the edge against the run, which is critical in Jay Bateman's 4-2-5 scheme.",
+     highlights:[]},
+    {name:'Sam M\'Pemba',num:'4',cls:'Fr · EDGE',rating:63,side:'def',
+     badges:[{t:'HIGH CEILING',c:'bg-gold'}],
+     stats:[{v:'1',l:'Sacks'},{v:'72.8',l:'Run Def'},{v:'—',l:'Pressures'}],
+     bio:"Sam M'Pemba is a highly athletic freshman edge rusher who showed flashes of elite potential in limited 2024 action. He recorded a sack and a forced fumble in just 35 defensive snaps, a remarkable rate that suggests a bright future.",
+     highlights:[]}
+  ],
+  DT_L:[
+    {name:'Albert Regis',num:'93',cls:'Sr · DT',rating:73,side:'def',
+     badges:[{t:'RUN STOPPER',c:'bg-gold'},{t:'GAP DISRUPTOR',c:'bg-red'}],
+     stats:[{v:'82.6',l:'Run Def Grd'},{v:'12',l:'Pressures'},{v:'25',l:'Stops'}],
+     bio:"Albert Regis is A&M's most disruptive interior lineman as a run-stopper, posting an 82.6 run-defense grade in 2024. The senior plays primarily in the A and B gaps and consistently defeats blockers at the point of attack, creating negative-yardage plays. His 72.5 overall grade reflects reliability and impact despite limited pass-rush production. Regis is the key piece in Jay Bateman's run-stopping philosophy and commands double teams that open lanes for Howell and Hayes off the edge.",
+     highlights:[]},
+    {name:'Landon Rink',num:'92',cls:'So · DT',rating:84,side:'def',
+     badges:[{t:'RUN STOP ELITE',c:'bg-gold'},{t:'SLEEPER',c:'bg-purple'}],
+     stats:[{v:'90.9',l:'Run Def Grd'},{v:'84.2',l:'Ovr Grade'},{v:'5',l:'Stops'}],
+     bio:"Landon Rink is one of the most intriguing players on A&M's roster: in just 75 snaps as a sophomore, he posted an 84.2 overall grade and a 90.9 run-defense grade—elite marks that suggest a major role expansion in 2025. Rink is a powerful, leverage-based interior tackle who is already among the best run-stoppers on the team per snap played.",
+     highlights:[]},
+    {name:'DJ Hicks',num:'25',cls:'So · DT',rating:66,side:'def',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'63.5',l:'Run Def'},{v:'66.0',l:'Pass Rush'},{v:'14',l:'Stops'}],
+     bio:"DJ Hicks is a developing interior lineman who played substantial snaps as part of the 2024 defensive rotation. At 378 snaps, Hicks accumulated experience in the B-gap that positions him well for a larger role going forward.",
+     highlights:[]}
+  ],
+  DT_R:[
+    {name:'Tyler Onyedim',num:'99',cls:'Jr · DT',rating:72,side:'def',
+     badges:[{t:'PASS RUSHER',c:'bg-blue'},{t:'INTERIOR FORCE',c:'bg-red'}],
+     stats:[{v:'73.2',l:'Run Def'},{v:'65.0',l:'Pass Rush'},{v:'31',l:'Stops'}],
+     bio:"Tyler Onyedim is A&M's starting 3-technique defensive tackle, providing a two-way threat on the interior. His 71.9 overall grade reflects consistent, dependable play over 484 snaps in 2024. Onyedim's 2 sacks and 12 pressures from the interior create problems for centers and guards in A&M's penetrating scheme. He runs a surprisingly quick inside counter move and can generate pressure on passing downs.",
+     highlights:[]},
+    {name:'DJ Hicks',num:'25',cls:'So · DT',rating:66,side:'def',
+     badges:[{t:'ROTATIONAL',c:'bg-teal'}],
+     stats:[{v:'66.3',l:'Ovr Grade'},{v:'4',l:'Sacks'},{v:'15',l:'Stops'}],
+     bio:"DJ Hicks provides experienced rotation on the interior, with four sacks showing potential as a pass-rusher from the 3-tech. He is developing into a reliable contributor.",
+     highlights:[]},
+    {name:'Dealyn Evans',num:'57',cls:'Fr · DT',rating:59,side:'def',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'59.2',l:'Ovr Grade'},{v:'—',l:'Sacks'},{v:'6',l:'Stops'}],
+     bio:"Dealyn Evans is a freshman defensive tackle working through his development year. He has the physical tools to become a contributor in the interior rotation.",
+     highlights:[]}
+  ],
+  EDGE_R:[
+    {name:'Dayon Hayes',num:'12',cls:'So · EDGE',rating:74,side:'def',
+     badges:[{t:'PASS RUSHER',c:'bg-blue'},{t:'FORCE OFF EDGE',c:'bg-red'}],
+     stats:[{v:'4',l:'Sacks'},{v:'77.3',l:'Pass Rush'},{v:'29',l:'Pressures'}],
+     bio:"Dayon Hayes is the right-side edge complement to Cashius Howell, posting an impressive 73.5 overall grade and 77.3 pass-rush grade in 2024 with 4 sacks and 29 pressures. A sophomore, Hayes has a promising pass-rush repertoire featuring a quick first step and developing counter moves. His combination with Howell gives A&M the best edge-rushing tandem in the SEC when both are healthy. Hayes also contributes as a forced-fumble threat (1 FF in 2024) and is a key piece of Jay Bateman's four-man pressure game.",
+     highlights:['https://youtu.be/hayes_highlights']},
+    {name:'Rylan Kennedy',num:'37',cls:'So · EDGE',rating:67,side:'def',
+     badges:[{t:'PASS RUSH',c:'bg-blue'}],
+     stats:[{v:'3',l:'Sacks'},{v:'66.2',l:'Pass Rush'},{v:'14',l:'Pressures'}],
+     bio:"Rylan Kennedy provides quality backup pass-rush production with 3 sacks in 176 snaps. His high sack rate per snap suggests he can be a situational weapon in obvious passing situations.",
+     highlights:[]},
+    {name:'Marco Jones',num:'45',cls:'Fr · EDGE',rating:63,side:'def',
+     badges:[{t:'SITUATIONAL',c:'bg-teal'}],
+     stats:[{v:'2',l:'Sacks'},{v:'71.3',l:'Pass Rush'},{v:'—',l:'Pressures'}],
+     bio:"Marco Jones is an intriguing freshman edge rusher with a 77.1 overall grade and 2 sacks in limited action. His pass-rush grade of 71.3 is already solid, making him a real contributor off the bench.",
+     highlights:[]}
+  ],
+  WILL:[
+    {name:'Taurean York',num:'8',cls:'Sr · LB',rating:84,side:'def',
+     badges:[{t:'FORCE',c:'bg-gold'},{t:'TACKLER ELITE',c:'bg-red'}],
+     stats:[{v:'56',l:'Tackles'},{v:'7',l:'TFL'},{v:'2',l:'Sacks'}],
+     bio:"Taurean York is the best linebacker in the SEC and one of the most dominant defensive players in all of college football. The senior posted an 83.7 overall PFF grade—the highest on A&M's defense—with 56 tackles, 7 tackles for loss, and 2 sacks. York's combination of instincts, physicality, and range make him a nightmare for offensive coordinators. His 90.8 coverage grade is exceptional for a linebacker, allowing A&M to play him in man coverage against tight ends and running backs. York commands double coverage at the second level and consistently makes game-changing plays in both run defense and pass rush.",
+     highlights:['https://youtu.be/york_highlights']},
+    {name:'Scooby Williams',num:'0',cls:'Jr · LB',rating:79,side:'def',
+     badges:[{t:'PASS RUSH LB',c:'bg-blue'},{t:'FORCE',c:'bg-red'}],
+     stats:[{v:'87.3',l:'Pass Rush'},{v:'78.9',l:'Ovr Grade'},{v:'1',l:'Sack'}],
+     bio:"Scooby Williams is a highly effective linebacker whose 87.3 pass-rush grade is among the best at the position nationally. Limited by injury to just 7 games in 2024, Williams' return is a major boost for A&M's 2025 defense. When healthy, he is a complete inside linebacker.",
+     highlights:[]},
+    {name:'Jordan Lockhart',num:'53',cls:'So · LB',rating:68,side:'def',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'67.8',l:'Ovr Grade'},{v:'74.8',l:'Pass Rush'},{v:'6',l:'Stops'}],
+     bio:"Jordan Lockhart is a developing linebacker with solid pass-rush instincts. His 74.8 pass-rush grade shows natural talent at disrupting blockers when used on stunts and games.",
+     highlights:[]}
+  ],
+  MIKE:[
+    {name:'Daymion Sanford',num:'3',cls:'Jr · LB',rating:71,side:'def',
+     badges:[{t:'PASS RUSHER',c:'bg-blue'},{t:'PLAYMAKER',c:'bg-gold'}],
+     stats:[{v:'5',l:'Sacks'},{v:'81.5',l:'Pass Rush'},{v:'37',l:'Tackles'}],
+     bio:"Daymion Sanford is A&M's versatile MIKE linebacker who led all linebackers with 5 sacks in 2024, posting an outstanding 81.5 pass-rush grade. Sanford's ability to rush the passer from the second level is a unique weapon in Jay Bateman's scheme. He also recorded an interception and forced 2 fumbles, providing big-play capability. Sanford's 70.6 overall grade reflects consistent, high-impact play across all facets of linebacker play including coverage and gap control.",
+     highlights:['https://youtu.be/sanford_highlights']},
+    {name:'Jordan Lockhart',num:'53',cls:'So · LB',rating:68,side:'def',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'67.8',l:'Ovr Grade'},{v:'2',l:'Sacks'},{v:'8',l:'Stops'}],
+     bio:"Jordan Lockhart is the primary backup MIKE linebacker, developing into a reliable second-unit contributor.",
+     highlights:[]},
+    {name:'Noah Mikhail',num:'31',cls:'Jr · LB',rating:73,side:'def',
+     badges:[{t:'RELIABLE',c:'bg-teal'}],
+     stats:[{v:'73.2',l:'Ovr Grade'},{v:'81.7',l:'Run Def'},{v:'10',l:'Stops'}],
+     bio:"Noah Mikhail is a reliable backup linebacker with an 81.7 run-defense grade, making him particularly effective against the run in short-yardage situations.",
+     highlights:[]}
+  ],
+  LCB:[
+    {name:'Will Lee III',num:'38',cls:'Sr · CB',rating:67,side:'def',
+     badges:[{t:'COVERAGE',c:'bg-blue'},{t:'VETERAN',c:'bg-teal'}],
+     stats:[{v:'68.5',l:'Coverage Grd'},{v:'8',l:'PBU'},{v:'1',l:'Sack'}],
+     bio:"Will Lee III is A&M's most experienced cornerback, logging 732 defensive snaps as the team's primary outside corner in 2024. His 8 pass breakups led the team and reflect active, instinctive play on the ball. Lee's 66.5 overall grade comes with a solid 68.5 coverage grade—providing reliable outside coverage in Bateman's scheme. A senior who has started since 2022, his experience and communication skills are invaluable to A&M's secondary.",
+     highlights:[]},
+    {name:'Julio Humphrey',num:'14',cls:'Jr · CB',rating:72,side:'def',
+     badges:[{t:'COVERAGE',c:'bg-blue'}],
+     stats:[{v:'71.0',l:'Coverage Grd'},{v:'71.6',l:'Ovr Grade'},{v:'—',l:'PBU'}],
+     bio:"Julio Humphrey is a developing cornerback with a solid 71.6 overall grade in limited 2024 snaps. His 71.0 coverage grade positions him as a quality second-unit option who could challenge for a starting role.",
+     highlights:[]},
+    {name:'Jordan Pride',num:'22',cls:'Fr · CB',rating:60,side:'def',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'60.7',l:'Ovr Grade'},{v:'—',l:'Coverage Grd'},{v:'—',l:'PBU'}],
+     bio:"Jordan Pride is a freshman cornerback developing his technique and footwork in A&M's demanding scheme.",
+     highlights:[]}
+  ],
+  RCB:[
+    {name:'Dezz Ricks',num:'13',cls:'Jr · CB',rating:60,side:'def',
+     badges:[{t:'PRESS CORNER',c:'bg-blue'},{t:'BALL HAWK',c:'bg-red'}],
+     stats:[{v:'8',l:'PBU'},{v:'63.5',l:'Coverage Grd'},{v:'68',l:'Tgts Against'}],
+     bio:"Dezz Ricks is A&M's starting field cornerback, a physical press-man specialist with 8 pass breakups in 2024. His 59.9 overall grade somewhat understates his value—Ricks was targeted 68 times and allowed just 30 completions, reflecting his ability to contest the football. His aggressive technique creates disruption at the line of scrimmage, which is essential to A&M's press-coverage concepts. A junior with high upside, Ricks has the physical tools to develop into a lockdown corner.",
+     highlights:[]},
+    {name:'Jordan Shaw',num:'29',cls:'Jr · CB',rating:71,side:'def',
+     badges:[{t:'SLOT/OUTSIDE',c:'bg-blue'},{t:'COVERAGE',c:'bg-teal'}],
+     stats:[{v:'71.0',l:'Coverage Grd'},{v:'—',l:'PBU'},{v:'—',l:'INTs'}],
+     bio:"Jordan Shaw is a versatile cornerback who has proven capable of playing both outside and in the slot. His 71.1 overall grade in 2024 shows clear development, and he could emerge as a key starter going forward.",
+     highlights:[]},
+    {name:'Bravion Rogers',num:'39',cls:'Fr · CB',rating:64,side:'def',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'64.6',l:'Coverage Grd'},{v:'—',l:'PBU'},{v:'—',l:'INTs'}],
+     bio:"Bravion Rogers is a freshman cornerback with solid initial coverage grades, showing promise in his first collegiate season.",
+     highlights:[]}
+  ],
+  NB:[
+    {name:'Tyreek Chappell',num:'4',cls:'Jr · NB',rating:63,side:'def',
+     badges:[{t:'NICKEL SPECIALIST',c:'bg-blue'},{t:'SLOT COVER',c:'bg-teal'}],
+     stats:[{v:'61.3',l:'Coverage Grd'},{v:'460',l:'Slot Snaps'},{v:'3',l:'PBU'}],
+     bio:"Tyreek Chappell is A&M's primary nickel cornerback, deploying in the slot on 460 of his 553 defensive snaps in 2024. A junior with excellent athleticism and change-of-direction ability, Chappell is a key piece of A&M's dime and sub-package defense. His 63.2 overall grade is improving, and his experience in the slot nickel role is irreplaceable in Bateman's 4-2-5 system.",
+     highlights:[]},
+    {name:'Jordan Shaw',num:'29',cls:'Jr · CB/NB',rating:71,side:'def',
+     badges:[{t:'VERSATILE',c:'bg-teal'}],
+     stats:[{v:'71.0',l:'Coverage Grd'},{v:'153',l:'Slot Snaps'},{v:'—',l:'PBU'}],
+     bio:"Jordan Shaw provides quality depth at nickel, having played 153 slot snaps in 2024 with strong coverage grades.",
+     highlights:[]},
+    {name:'Jayvon Thomas',num:'28',cls:'So · NB',rating:56,side:'def',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'53.2',l:'Coverage Grd'},{v:'56',l:'Slot Snaps'},{v:'—',l:'PBU'}],
+     bio:"Jayvon Thomas is a developing nickel corner who contributes in A&M's sub-package rotations.",
+     highlights:[]}
+  ],
+  FS:[
+    {name:'Dalton Brooks',num:'31',cls:'Jr · FS',rating:65,side:'def',
+     badges:[{t:'CENTER FIELD',c:'bg-blue'},{t:'TACKLER',c:'bg-teal'}],
+     stats:[{v:'64.5',l:'Ovr Grade'},{v:'1',l:'INT'},{v:'19',l:'Tackles'}],
+     bio:"Dalton Brooks is A&M's free safety, responsible for the deep middle of the field in Jay Bateman's Cover-4 and Cover-2 shells. The junior logged 631 snaps in 2024 and provides the last line of defense against explosive plays. He had one interception and 19 tackles. While his 64.5 overall grade is developing, Brooks' range and football intelligence are assets in A&M's quarters-based scheme.",
+     highlights:[]},
+    {name:'Jarred Kerr',num:'11',cls:'So · S',rating:75,side:'def',
+     badges:[{t:'COVERAGE',c:'bg-blue'}],
+     stats:[{v:'75.2',l:'Ovr Grade'},{v:'72.4',l:'Coverage Grd'},{v:'—',l:'INTs'}],
+     bio:"Jarred Kerr is a sophomore safety with a strong 75.2 overall grade in limited 2024 action. His coverage grade of 72.4 projects him as a future starter who will compete for increased playing time.",
+     highlights:[]},
+    {name:'Bryce Anderson',num:'24',cls:'Jr · S',rating:58,side:'def',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'58.0',l:'Ovr Grade'},{v:'—',l:'INT'},{v:'—',l:'Tackles'}],
+     bio:"Bryce Anderson is a developmental safety who provides depth in the back end of A&M's defense.",
+     highlights:[]}
+  ],
+  SS:[
+    {name:'Marcus Ratcliffe',num:'6',cls:'Jr · SS',rating:80,side:'def',
+     badges:[{t:'COVERAGE ELITE',c:'bg-gold'},{t:'PLAYMAKER',c:'bg-red'}],
+     stats:[{v:'81.7',l:'Coverage Grd'},{v:'0',l:'INTs'},{v:'18',l:'Tackles'}],
+     bio:"Marcus Ratcliffe is one of the best safeties in the SEC, posting an 80.3 overall PFF grade and an 81.7 coverage grade in 2024—the highest coverage mark among A&M's defensive backs. The junior plays a rangy, instinctive brand of safety that is perfectly suited to Jay Bateman's quarters defense. Ratcliffe's ability to cover tight ends in the middle of the field and rotate down on run support make him a complete free safety. He registered 3 pass breakups and was targeted just 9 times despite 685 snaps, reflecting outstanding positioning and ball awareness. A projected future NFL draft pick.",
+     highlights:['https://youtu.be/ratcliffe_highlights']},
+    {name:'Jarred Kerr',num:'11',cls:'So · S',rating:75,side:'def',
+     badges:[{t:'COVERAGE',c:'bg-blue'}],
+     stats:[{v:'75.2',l:'Ovr Grade'},{v:'72.4',l:'Coverage Grd'},{v:'—',l:'INTs'}],
+     bio:"Jarred Kerr provides quality backup safety depth with impressive early grades.",
+     highlights:[]},
+    {name:'Myles Davis',num:'23',cls:'Jr · S',rating:66,side:'def',
+     badges:[{t:'DEVELOPING',c:'bg-green'}],
+     stats:[{v:'66.4',l:'Ovr Grade'},{v:'67.6',l:'Run Def'},{v:'—',l:'INTs'}],
+     bio:"Myles Davis is a developing safety who contributed in A&M's nickel and dime packages in 2024.",
+     highlights:[]}
+  ]
+};
+
+// ─── Render helpers ──────────────────────────────────────────────────────────
+let currentDepth=0;
+const posOrder=Object.keys(POS);
+
+function ratingCls(r){return r>=85?'r-elite':r>=75?'r-great':r>=65?'r-good':r>=55?'r-avg':'r-poor'}
+
+function buildCard(posKey,player){
+  const {x,y}=POS[posKey];
+  const side=player.side;
+  const tag=posLabel(posKey);
+  const badgesHtml=player.badges.slice(0,2).map(b=>`<span class="badge ${b.c}">${b.t}</span>`).join('');
+  const statsHtml=player.stats.slice(0,2).map(s=>`<div class="pstat"><div class="pstat-v">${s.v}</div><div class="pstat-l">${s.l}</div></div>`).join('');
+  return `<div class="pc" style="left:${x}%;top:${y}%"
+    onclick="openModal('${posKey}',${currentDepth})"
+    id="card-${posKey}">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px">
+      <span class="pos-tag ${side}">${tag}</span>
+      <span class="pos-num">#${player.num}</span>
+    </div>
+    <div class="p-name">${player.name}</div>
+    <div class="p-class">${player.cls}</div>
+    <div class="rating-row">
+      <div class="rating ${ratingCls(player.rating)}">${player.rating}</div>
+    </div>
+    <div class="badges">${badgesHtml}</div>
+    <div class="p-stats">${statsHtml}</div>
+  </div>`;
+}
+
+function posLabel(k){
+  const m={X:'WR',SLOT:'SLOT',LT:'LT',LG:'LG',C:'C',RG:'RG',RT:'RT',TE:'TE',Z:'WR',QB:'QB',RB:'RB',
+    LCB:'LCB',FS:'FS',SS:'SS',RCB:'RCB',NB:'NB',WILL:'WILL',MIKE:'MIKE',EDGE_L:'EDGE',DT_L:'DT',DT_R:'DT',EDGE_R:'EDGE'};
+  return m[k]||k;
+}
+
+function renderCards(){
+  const el=document.getElementById('cards');
+  el.innerHTML=posOrder.map(k=>{
+    const arr=DEPTH[k];
+    if(!arr||arr.length===0)return'';
+    const p=arr[Math.min(currentDepth,arr.length-1)];
+    return buildCard(k,p);
+  }).join('');
+}
+
+function setDepth(d,btn){
+  currentDepth=d;
+  document.querySelectorAll('.dbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  // Fade out/in
+  document.getElementById('cards').style.opacity='0';
+  setTimeout(()=>{renderCards();document.getElementById('cards').style.opacity='1';},200);
+}
+
+// Add CSS transition to cards container
+document.getElementById('cards').style.transition='opacity .2s';
+
+// ─── Field background ────────────────────────────────────────────────────────
+function buildField(){
+  const bg=document.getElementById('fieldBg');
+  let html='';
+  // Alternating grass stripes every ~60px in a 880px field
+  for(let i=0;i<14;i++){
+    const top=i*(100/14);
+    if(i%2===0) html+=`<div class="gs" style="top:${top}%;height:${100/14}%"></div>`;
+  }
+  // Yard lines every 10%
+  for(let i=1;i<10;i++){
+    html+=`<div class="yl" style="top:${i*10}%"></div>`;
+  }
+  // Hash marks
+  const leftH=34,rightH=66;
+  for(let i=1;i<10;i++){
+    html+=`<div class="hash" style="left:${leftH}%;top:${i*10}%;"></div>`;
+    html+=`<div class="hash" style="left:${rightH}%;top:${i*10}%;"></div>`;
+  }
+  bg.innerHTML=html;
+}
+
+// ─── Coaches ─────────────────────────────────────────────────────────────────
+function buildCoaches(){
+  const row=document.getElementById('coachRow');
+  row.innerHTML=COACHES.map((c,i)=>`
+    <div class="cc" onclick="openCoachModal(${i})">
+      <div class="c-av">${c.init}</div>
+      <div>
+        <div class="c-name">${c.name}</div>
+        <div class="c-role">${c.role}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ─── Modal ───────────────────────────────────────────────────────────────────
+let bioExpanded=false;
+
+function openModal(posKey,depthIdx){
+  const arr=DEPTH[posKey];
+  if(!arr)return;
+  const p=arr[Math.min(depthIdx,arr.length-1)];
+  const tag=posLabel(posKey);
+
+  document.getElementById('mAvatar').textContent=p.name.split(' ').map(w=>w[0]).join('').slice(0,2);
+  document.getElementById('mName').textContent=p.name;
+  document.getElementById('mMeta').innerHTML=`#${p.num} · ${tag} · ${p.cls}`;
+
+  const rEl=document.getElementById('mRating');
+  rEl.textContent=p.rating;
+  rEl.className=`m-rnum ${ratingCls(p.rating)}`;
+
+  document.getElementById('mBadges').innerHTML=
+    p.badges.map(b=>`<span class="mbadge ${b.c}">${b.t}</span>`).join('');
+
+  document.getElementById('mStats').innerHTML=
+    p.stats.map(s=>`<div class="m-sb"><div class="m-sv">${s.v}</div><div class="m-sl">${s.l}</div></div>`).join('');
+
+  const bioEl=document.getElementById('mBio');
+  bioEl.textContent=p.bio;
+  bioEl.classList.add('coll');
+  bioExpanded=false;
+  document.getElementById('expandBtn').textContent='Read full bio ↓';
+
+  const hlEl=document.getElementById('mHighlights');
+  if(p.highlights&&p.highlights.length&&p.highlights[0]){
+    hlEl.innerHTML=`<div class="m-sec">Highlights</div>`+
+      p.highlights.map(url=>`<a href="${url}" target="_blank" rel="noopener" class="hl-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Watch Highlights
+      </a>`).join('');
+  } else {
+    hlEl.innerHTML='';
+  }
+
+  document.getElementById('modal').classList.add('active');
+}
+
+function openCoachModal(idx){
+  const c=COACHES[idx];
+  document.getElementById('mAvatar').textContent=c.init;
+  document.getElementById('mName').textContent=c.name;
+  document.getElementById('mMeta').innerHTML=c.role;
+  document.getElementById('mRating').textContent='';
+  document.getElementById('mBadges').innerHTML='';
+  document.getElementById('mStats').innerHTML=
+    c.stats.map(s=>`<div class="m-sb"><div class="m-sv">${s.v}</div><div class="m-sl">${s.l}</div></div>`).join('');
+
+  const bioEl=document.getElementById('mBio');
+  bioEl.textContent=c.bio;
+  bioEl.classList.add('coll');
+  bioExpanded=false;
+  document.getElementById('expandBtn').textContent='Read full bio ↓';
+  document.getElementById('mHighlights').innerHTML='';
+  document.getElementById('modal').classList.add('active');
+}
+
+function toggleBio(){
+  const bioEl=document.getElementById('mBio');
+  const btn=document.getElementById('expandBtn');
+  bioExpanded=!bioExpanded;
+  if(bioExpanded){bioEl.classList.remove('coll');btn.textContent='Show less ↑';}
+  else{bioEl.classList.add('coll');btn.textContent='Read full bio ↓';}
+}
+
+function closeModal(e){
+  if(e.target===document.getElementById('modal'))
+    document.getElementById('modal').classList.remove('active');
+}
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+buildField();
+buildCoaches();
+renderCards();
+</script>
+</body>
+</html>
